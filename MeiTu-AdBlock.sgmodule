@@ -1,31 +1,54 @@
 #!name=美图秀秀 去广告（抓包实证版）
-#!desc=依据 2026-12-10 两轮 Surge 抓包：美图广告走自建 AdUI 平台 meiba.com + meitubase.com。只封广告域，不碰 meitu.com，与解锁脚本零冲突。
+#!desc=依据 2026-12-10 两轮 Surge 抓包：美图广告走自建 AdUI（meiba/meitubase）+ 穿山甲/阿里汇川 SDK 直投两条线。只封广告域，不碰 meitu.com，与解锁脚本零冲突。
 #!author=Rinrin.
 #!category=🥀 八木凛的模块
 
 [Rule]
-# ——— 美图自建广告平台 AdUI SDK（双域名，同一套 /lua/advertv4/ 接口）———
-# adui.meiba.com   → 第一轮抓包的主广告域
-# adui.meitubase.com → 第二轮抓包出现，async_load.json 单次下发 464KB 广告包
-# 直接断掉，广告没机会下发（连带穿山甲/百度/广点通素材也不会去请求）
+# ——— 第一条线：美图自建广告平台 AdUI SDK ———
+# adui.meiba.com      → 第一轮抓包主广告域
+# adui.meitubase.com  → 第二轮抓包出现，async_load.json 单次下发 464KB 广告包
 DOMAIN,adui.meiba.com,REJECT
 DOMAIN,adui.meitubase.com,REJECT
 
-# rb-tg.meiba.com / drb.meiba.com = 广告曝光点击上报，用 1x1 空图静默吞掉，避免 SDK 反复重试
+# rb-tg.meiba.com / drb.meiba.com = 广告曝光点击上报，1x1 空图静默吞掉，避免 SDK 反复重试
 DOMAIN-SUFFIX,meiba.com,REJECT-TINYGIF
 DOMAIN-SUFFIX,meitubase.com,REJECT-TINYGIF
 
-# ——— 广告素材 / 落地页监测 ———
+# ——— 第二条线：穿山甲（Pangle / 字节）SDK 直投 ———
+# 广告聚合被断后 App 会直接走 SDK 竞价，这条路不经过 AdUI，必须单独封
+# cc.tatstm.com/strategy/nexus/get          → 竞价策略
+# tianwen-config.tatstm.com/cloud/config/   → 广告配置下发
+# zhiyuan-ssc.tatstm.com/ssc/               → 曝光上报
+DOMAIN-SUFFIX,tatstm.com,REJECT
+# 火山引擎 SDK 日志（mscc/common_setting_otob、ri/report_otob）
+DOMAIN,mssdk.volces.com,REJECT
+# 穿山甲可玩广告组件（playable-component-sdk）
+URL-REGEX,^https?://lf-cdn-tos\.bytescm\.com/obj/static/ad/,REJECT
+# 巨量引擎归因（analytics.oceanengine.com 跳转）
+DOMAIN-SUFFIX,bdurl.net,REJECT-TINYGIF
+
+# ——— 第三条线：阿里汇川（神马）SDK 直投 ———
+# api.sm.cn/youku_wnotice?flow_type=kNativeFlow&adid=&slot_id= → 广告竞价/曝光通知
+URL-REGEX,^https?://api\.sm\.cn/youku_wnotice,REJECT
+# image.uczzd.cn → 汇川广告素材图床（抓包里两张 200KB+ JPEG）
+DOMAIN-SUFFIX,uczzd.cn,REJECT
+
+# ——— 广告落地页监测 ———
 DOMAIN,content-understand-strategy.sm.cn,REJECT
 URL-REGEX,^https?://m\.ctrip\.com/mkt-ad-monitor/,REJECT
 
-# ——— 统计埋点（可选，本来 skk 拒绝表也盖了一部分）———
+# ——— 统计埋点（可选，skk 拒绝表也盖了一部分）———
 DOMAIN-SUFFIX,meitustat.com,REJECT
 DOMAIN-SUFFIX,stat.meitudata.com,REJECT
 
 # ⚠️ 绝对不要加 DOMAIN-SUFFIX,meitu.com
 # 解锁脚本 MITM 的 api.xiuxiu.meitu.com / h5.xiuxiu.meitu.com 都在主域下，
 # 整域 REJECT 会让请求根本到不了脚本 → 会员失效、App 白屏。
-# 另外 api.account.meitu.com/encrypt/url_white.json（账号白名单）也不能挡。
-# 也不要动 api.sm.cn / image.uczzd.cn / cc.tatstm.com / mssdk.volces.com / douyinpic：
-# 那些是拿到广告位后才会去拉的素材与监测，广告域一断就自然安静，封了容易误伤。
+# api.account.meitu.com/encrypt/url_white.json（账号白名单）也不能挡。
+#
+# ⚠️ 这些也故意不动，它们同时兼着正常功能：
+# api.cloud.meitu.com（banner_list/配置）、captain.meitu.com（all-configs 总开关）、
+# api.data.meitu.com、vesdk.meitu.com（视频编辑）、canvas.houyi.meitu.com、font-tool.meitu.com、
+# push.meitu.com、account.meitu.com、douyinpic（字节图床，抖音等 App 也用）、
+# volces.com 整域（火山引擎被大量 App 共用，只封 mssdk 子域）。
+# 封错这些会白屏或掉功能，收益也不大：广告通道断了，素材/配置拉了也没地方展示。
