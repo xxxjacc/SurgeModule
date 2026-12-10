@@ -1,5 +1,7 @@
 #!name=美图秀秀 去广告（抓包实证版）
 #!desc=依据 2026-12-10 Surge 抓包：美图广告全走 meiba.com。只封广告域，不碰 meitu.com，与解锁脚本零冲突。
+#!author=Rinrin.
+#!category=🥀 八木凛的模块
 
 [Rule]
 # ——— 美图自建广告平台 AdUI SDK 8.9.10 ———
