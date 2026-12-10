@@ -1,0 +1,24 @@
+#!name=美图秀秀 去广告（抓包实证版）
+#!desc=依据 2026-12-10 Surge 抓包：美图广告全走 meiba.com。只封广告域，不碰 meitu.com，与解锁脚本零冲突。
+
+[Rule]
+# ——— 美图自建广告平台 AdUI SDK 8.9.10 ———
+# adui.meiba.com = /lua/advertv4/{sync_load,async_load,getsetting}.json 拉广告
+# 直接断掉，广告没机会下发（连带穿山甲/百度/广点通素材也不会去请求）
+DOMAIN,adui.meiba.com,REJECT
+
+# rb-tg.meiba.com / drb.meiba.com = 广告曝光点击上报，用 1x1 空图静默吞掉，避免 SDK 反复重试
+DOMAIN-SUFFIX,meiba.com,REJECT-TINYGIF
+
+# ——— 广告素材 / 落地页监测 ———
+DOMAIN,content-understand-strategy.sm.cn,REJECT
+URL-REGEX,^https?://m\.ctrip\.com/mkt-ad-monitor/,REJECT
+
+# ——— 统计埋点（可选，本来 skk 拒绝表也盖了一部分）———
+DOMAIN-SUFFIX,meitustat.com,REJECT
+DOMAIN-SUFFIX,stat.meitudata.com,REJECT
+
+# ⚠️ 绝对不要加 DOMAIN-SUFFIX,meitu.com
+# 解锁脚本 MITM 的 api.xiuxiu.meitu.com / h5.xiuxiu.meitu.com 都在主域下，
+# 整域 REJECT 会让请求根本到不了脚本 → 会员失效、App 白屏。
+# 另外 api.account.meitu.com/encrypt/url_white.json（账号白名单）也不能挡。
